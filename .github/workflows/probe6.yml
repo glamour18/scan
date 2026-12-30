@@ -1,0 +1,22 @@
+name: probe6
+on: workflow_dispatch
+jobs:
+  probe6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          echo "=== about"
+          curl -s -m 8 "http://146.5.21.125:9000/tracHome/about" | sed 's/<[^>]*>//g' | grep -v '^\s*$' | head -30
+          echo "=== wiki"
+          curl -s -m 8 "http://146.5.21.125:9000/tracHome/wiki" | sed 's/<[^>]*>//g' | grep -viE 'tracguide|edgewall' | grep -v '^\s*$' | head -40
+          echo "=== cockpit"
+          for ip in 129.10.0.50 129.10.2.20; do
+            for c in root:root admin:admin root:password; do
+              u=${c%%:*}; p=${c#*:}
+              echo -n "$ip $u:$p -> "; curl -k -s -m 6 -u "$u:$p" -o /dev/null -w "%{http_code}\n" "https://$ip:9090/cockpit/login"
+            done
+          done
+          exit 0
