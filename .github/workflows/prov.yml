@@ -1,0 +1,18 @@
+name: prov
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y masscan jq
+      - run: |
+          set +e
+          for A in 9009 36352 40676 46844 199524; do
+            curl -s "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS$A" | jq -r '.data.prefixes[].prefix'
+          done | grep -E '/24$' | sort -u | shuf -n 120 > p.txt
+          wc -l p.txt
+          sudo masscan -p6379,2375,8888,8006,8080,8443,3306,5432,27017,11211,5900,5901,3000,5000,9000,9090,5601,2181,6443,2222 --rate 5000 --wait 3 -iL p.txt -oL p.out
+          grep -v '^#' p.out | sort -k3 -n
+          exit 0
