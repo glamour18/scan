@@ -1,0 +1,22 @@
+name: probe4
+on: workflow_dispatch
+jobs:
+  probe4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          echo "=== 9090 body"
+          curl -k -s -m 8 "https://129.10.0.50:9090/" | head -c 700
+          echo
+          echo "=== tracHome"
+          curl -s -m 8 "http://146.5.21.125:9000/tracHome" | head -c 700
+          echo
+          echo "=== login 5000"
+          for c in admin:admin admin:password admin:admin123 test:test; do
+            u=${c%%:*}; p=${c#*:}
+            echo -n "$u:$p -> "; curl -s -m 8 -o /dev/null -w "%{http_code} %{redirect_url}\n" -d "username=$u&password=$p" "http://129.10.0.51:5000/login"
+          done
+          exit 0
