@@ -1,0 +1,45 @@
+name: k8s2
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: instalar nmap
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nmap
+      - name: barrer bloques
+        run: |
+          set +e
+          cat clusters.txt clusters2.txt | tr -d '\r' | sort -u > /tmp/blocks.txt
+          : > /tmp/open.gnmap
+          while read -r b; do
+            echo "### $b"
+            nmap -sT -Pn -p22,6443,8080,3000,5000 --open --min-rate 1200 --max-retries 1 \
+                 --host-timeout 25s -T4 -oG - "$b" | grep 'Ports:' >> /tmp/open.gnmap
+          done < /tmp/blocks.txt
+          echo "=== hosts con algo abierto:"; wc -l < /tmp/open.gnmap
+          cut -f2 /tmp/open.gnmap | sort -u
+      - name: sondear
+        run: |
+          set +e
+          : > /tmp/probe.txt
+          curl -sk -o /dev/null -w 'control 443 -> %{http_code}\n' --max-time 8 https://1.1.1.1/ | tee -a /tmp/probe.txt
+          grep 'Ports:' /tmp/open.gnmap | awk '{ip=$2; for(i=5;i<=NF;i++){split($i,a,"/"); if(a[2]=="open") print ip, a[1]}}' | sort -u > /tmp/par.txt
+          while read -r ip port; do
+            echo "=========== $ip:$port" | tee -a /tmp/probe.txt
+            curl -skS -o /tmp/v -w 'https code=%{http_code} t=%{time_total}\n' --max-time 8 "https://$ip:$port/version" | tee -a /tmp/probe.txt
+            head -c 300 /tmp/v 2>/dev/null | tee -a /tmp/probe.txt; echo | tee -a /tmp/probe.txt
+            curl -sS -o /tmp/h -w 'http  code=%{http_code} t=%{time_total}\n' --max-time 8 "http://$ip:$port/" | tee -a /tmp/probe.txt
+            head -c 200 /tmp/h 2>/dev/null | tee -a /tmp/probe.txt; echo | tee -a /tmp/probe.txt
+            timeout 6 openssl s_client -connect "$ip:$port" -brief </dev/null 2>&1 | head -4 | tee -a /tmp/probe.txt
+            rm -f /tmp/v /tmp/h
+          done < /tmp/par.txt
+      - name: subir
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k8s2
+          path: |
+            /tmp/open.gnmap
+            /tmp/probe.txt
