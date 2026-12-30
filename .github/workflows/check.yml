@@ -8,9 +8,10 @@ jobs:
       - run: |
           for ip in 128.9.29.27 146.5.21.69; do
             echo "===== $ip"
-            echo -n "2375: "; curl -s -m 8 -o /dev/null -w "%{http_code}\n" "http://$ip:2375/version"
-            echo -n "2375/info: "; curl -s -m 8 "http://$ip:2375/info" | head -c 300; echo
-            echo -n "8888: "; curl -s -m 8 -o /dev/null -w "%{http_code}\n" "http://$ip:8888/api/kernels"
-            echo -n "8888/body: "; curl -s -m 8 "http://$ip:8888/api/kernels" | head -c 120; echo
-            echo -n "8006: "; curl -k -s -m 8 -o /dev/null -w "%{http_code}\n" "https://$ip:8006/"
+            echo -n "2375: "; curl -s -m 8 -o /dev/null -w "%{http_code}\n" "http://$ip:2375/version" || echo "rc=$?"
+            echo -n "2375info: "; curl -s -m 8 "http://$ip:2375/info" | head -c 300 || echo "rc=$?"; echo
+            echo -n "8888: "; curl -s -m 8 -o /dev/null -w "%{http_code}\n" "http://$ip:8888/api/kernels" || echo "rc=$?"
+            echo -n "8888body: "; curl -s -m 8 "http://$ip:8888/api/kernels" | head -c 120 || echo "rc=$?"; echo
+            echo -n "8006: "; curl -k -s -m 8 -o /dev/null -w "%{http_code}\n" "https://$ip:8006/" || echo "rc=$?"
           done
+          exit 0
