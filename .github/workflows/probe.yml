@@ -1,0 +1,26 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y redis-tools
+      - run: |
+          : > probe.log
+          while read ip port kind; do
+            [ -z "$ip" ] && continue
+            echo "=== $ip:$port ($kind)" >> probe.log
+            case "$kind" in
+              http) curl -s -m 8 -o /tmp/b -w "code=%{http_code}\n" "http://$ip:$port/" >> probe.log 2>&1; head -c 150 /tmp/b >> probe.log 2>/dev/null; echo >> probe.log ;;
+              https) curl -k -s -m 8 -o /tmp/b -w "code=%{http_code}\n" "https://$ip:$port/" >> probe.log 2>&1; head -c 150 /tmp/b >> probe.log 2>/dev/null; echo >> probe.log ;;
+              raw) timeout 8 bash -c "exec 3<>/dev/tcp/$ip/$port; head -c 150 <&3" >> probe.log 2>&1 ;;
+              redis) redis-cli -h "$ip" -p "$port" -t 5 ping >> probe.log 2>&1 ;;
+            esac
+          done < probe.txt
+          cat probe.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe.log
