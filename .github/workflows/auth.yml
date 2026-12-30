@@ -8,9 +8,14 @@ jobs:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -y nmap
       - run: |
+          : > pass.txt
           while read ip; do
             [ -z "$ip" ] && continue
-            n=$(nmap -sV -Pn -n -p22 --script ssh-auth-methods "$ip" 2>/dev/null | grep -c 'password')
-            [ "$n" -gt 0 ] && echo "PASS $ip"
+            n=$(nmap -sV -Pn -n -p22 --script ssh-auth-methods "$ip" 2>/dev/null | grep -c 'password' || true)
+            if [ "${n:-0}" -gt 0 ]; then echo "$ip" >> pass.txt; fi
           done < ssh.txt
-          exit 0
+          cat pass.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pass
+          path: pass.txt
