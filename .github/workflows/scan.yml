@@ -1,0 +1,14 @@
+name: scan
+on: workflow_dispatch
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y nmap
+      - run: nmap -sT -Pn -n --open -p22,8006,8888,2375 --min-rate 2000 -iL targets.txt -oG out.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultados
+          path: out.txt
