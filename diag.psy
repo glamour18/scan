@@ -1,0 +1,40 @@
+name: diag
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: contexto
+        run: |
+          set +e
+          echo "=== ficheros"; ls -la
+          echo "=== bytes crudos de k8s.txt"; od -c k8s.txt 2>/dev/null | head -20
+          echo "=== lineas con 6443 en el masscan"; grep 6443 0_p.txt 2>/dev/null | head -20
+      - name: control
+        run: |
+          set +e
+          curl -sS -o /tmp/c -w 'control 443 -> %{http_code} en %{time_total}s\n' --max-time 8 https://1.1.1.1/
+          curl -sS -o /tmp/c2 -w 'control 80 -> %{http_code} en %{time_total}s\n' --max-time 8 http://example.com/
+      - name: sanitizar
+        run: |
+          set +e
+          tr -d '\r' < k8s.txt | sed 's/:.*//' | sort -u > /tmp/t.txt
+          echo "=== tras limpiar"; cat -A /tmp/t.txt
+      - name: medir
+        run: |
+          set +e
+          while read -r ip; do
+            [ -z "$ip" ] && continue
+            echo "=================== $ip"
+            nmap -sT -Pn -p6443,8080 --host-timeout 25s -T4 "$ip" | grep -E 'open|closed|filtered|Nmap done'
+            echo "-- https 6443/version"
+            curl -skS -o /tmp/v -w 'code=%{http_code} t=%{time_total}\n' --max-time 8 "https://$ip:6443/version"
+            head -c 300 /tmp/v 2>/dev/null; echo
+            echo "-- http 8080"
+            curl -sS -o /tmp/b -w 'code=%{http_code} t=%{time_total}\n' --max-time 8 "http://$ip:8080/"
+            head -c 200 /tmp/b 2>/dev/null; echo
+            echo "-- banner TLS"
+            timeout 6 openssl s_client -connect "$ip:6443" -brief </dev/null 2>&1 | head -3
+            rm -f /tmp/v /tmp/b
+          done < /tmp/t.txt
