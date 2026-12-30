@@ -1,0 +1,18 @@
+name: probe5
+on: workflow_dispatch
+jobs:
+  probe5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          for p in browser wiki timeline login about; do
+            echo -n "/$p -> "; curl -s -m 8 -o /dev/null -w "%{http_code} %{size_download}\n" "http://146.5.21.125:9000/tracHome/$p"
+          done
+          echo "=== browser"
+          curl -s -m 8 "http://146.5.21.125:9000/tracHome/browser" | grep -oE 'href="[^"]*"' | head -30
+          echo "=== cockpit"
+          curl -k -s -m 8 -o /dev/null -w "login=%{http_code}\n" "https://129.10.0.50:9090/cockpit/login"
+          exit 0
