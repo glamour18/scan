@@ -1,0 +1,21 @@
+name: next
+on: workflow_dispatch
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y masscan
+      - run: |
+          set +e
+          echo "=== redirect 129.10.0.51:5000"
+          curl -s -L -m 10 -o /tmp/r -w "code=%{http_code} url=%{url_effective}\n" "http://129.10.0.51:5000/"
+          head -c 300 /tmp/r; echo
+          echo "=== paths 146.5.21.123"
+          for p in manager/html nagios munin phpmyadmin server-status icons/; do
+            echo -n "/$p "; curl -s -m 6 -o /dev/null -w "%{http_code}\n" "http://146.5.21.123:8080/$p"
+          done
+          echo "=== masscan"
+          sudo masscan -p6379,2375,8888,8889,8006,8080,8443,8787,8786,4040,7077,9200,5432,3306,27017,11211,5900,5901,3000,5000,9000,9090,10000,5601,8161,2181,2379,10250,6443,8000,8081,8082,15672,21,2222 --rate 5000 --wait 3 -iL clusters2.txt -oL deep2.txt
+          grep -v '^#' deep2.txt | sort -k3 -n
