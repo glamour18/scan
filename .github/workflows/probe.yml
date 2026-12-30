@@ -19,6 +19,7 @@ jobs:
               redis) redis-cli -h "$ip" -p "$port" -t 5 ping >> probe.log 2>&1 ;;
             esac
           done < probe.txt
+          exit 0
           cat probe.log
       - uses: actions/upload-artifact@v4
         with:
