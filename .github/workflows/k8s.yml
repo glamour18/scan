@@ -1,0 +1,17 @@
+name: k8s
+on: workflow_dispatch
+jobs:
+  k8s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          for ip in 193.176.210.10 193.176.210.50 193.176.86.40 37.120.130.60 185.128.24.163; do
+            echo "=== $ip"
+            echo -n "6443/version: "; curl -k -s -m 8 -o /tmp/v -w "%{http_code}\n" "https://$ip:6443/version"; head -c 200 /tmp/v; echo
+            echo -n "6443/namespaces: "; curl -k -s -m 8 -o /tmp/a -w "%{http_code}\n" "https://$ip:6443/api/v1/namespaces"; head -c 300 /tmp/a; echo
+            echo -n "8080: "; curl -s -m 8 -o /tmp/b -w "%{http_code}\n" "http://$ip:8080/"; head -c 150 /tmp/b; echo
+          done
+          exit 0
