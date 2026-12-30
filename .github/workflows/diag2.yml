@@ -1,0 +1,43 @@
+name: diag2
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: crudo
+        run: |
+          set +e
+          for f in clusters.txt clusters2.txt; do
+            echo "=== $f"
+            od -c "$f" | head -20
+            echo "--- cat -A"
+            cat -A "$f"
+          done
+      - name: sanitizar
+        run: |
+          set +e
+          cat clusters.txt clusters2.txt | tr -d '\r' \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' \
+            | awk -F: '{p=($2==""?6443:$2); print $1" "p}' | sort -u > /tmp/t.txt
+          wc -l /tmp/t.txt
+          cat -A /tmp/t.txt
+      - name: medir
+        run: |
+          set +e
+          while read -r ip port; do
+            echo "=================== $ip puerto $port"
+            nmap -sT -Pn -p"$port",8080 --host-timeout 25s -T4 "$ip" | grep -E 'open|closed|filtered|Nmap done'
+            echo "-- https $port/version"
+            curl -skS -o /tmp/v -w 'code=%{http_code} t=%{time_total}\n' --max-time 8 "https://$ip:$port/version"
+            head -c 300 /tmp/v; echo
+            echo "-- http $port/"
+            curl -sS -o /tmp/h -w 'code=%{http_code} t=%{time_total}\n' --max-time 8 "http://$ip:$port/"
+            head -c 200 /tmp/h; echo
+            echo "-- http 8080"
+            curl -sS -o /tmp/b -w 'code=%{http_code} t=%{time_total}\n' --max-time 8 "http://$ip:8080/"
+            head -c 200 /tmp/b; echo
+            echo "-- banner"
+            timeout 6 openssl s_client -connect "$ip:$port" -brief </dev/null 2>&1 | head -4
+            rm -f /tmp/v /tmp/h /tmp/b
+          done < /tmp/t.txt
