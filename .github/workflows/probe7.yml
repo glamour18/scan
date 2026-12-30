@@ -1,0 +1,17 @@
+name: probe7
+on: workflow_dispatch
+jobs:
+  probe7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          echo "=== titulos"
+          curl -s -m 8 "http://146.5.21.125:9000/tracHome/wiki/TitleIndex" | grep -oE 'href="/tracHome/wiki/[^"]+"' | sort -u | head -60
+          echo "=== wikistart"
+          curl -s -m 8 "http://146.5.21.125:9000/tracHome/wiki/WikiStart" | sed -n '/id="main"/,$p' | sed 's/<[^>]*>//g' | grep -v '^[[:space:]]*$' | head -40
+          echo "=== timeline"
+          curl -s -m 8 "http://146.5.21.125:9000/tracHome/timeline" | grep -oE 'href="/tracHome/(wiki|ticket)/[^"]+"' | sort -u | head -30
+          exit 0
