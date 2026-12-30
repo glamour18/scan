@@ -1,0 +1,17 @@
+name: deep
+on: workflow_dispatch
+jobs:
+  deep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y masscan
+      - run: |
+          sudo masscan -p6379,2375,8888,8889,8006,8080,8443,8787,8786,4040,7077,9200,5432,3306,27017,11211,5900,5901,3000,5000,9000,9090,10000,5601,8161,61616,2181,9092,2379,10250,6443,8000,8008,8081,8082,15672,5672,1883,2376,9091 --rate 5000 --wait 3 -iL clusters.txt -oL deep.txt
+          wc -l deep.txt
+          sort -k3 -n deep.txt | awk '{print $3}' | uniq -c | sort -rn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deep
+          path: deep.txt
