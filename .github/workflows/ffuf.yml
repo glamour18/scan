@@ -1,0 +1,21 @@
+name: ffuf
+on: workflow_dispatch
+jobs:
+  ffuf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          curl -sL -o /tmp/wl "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/common.txt"
+          echo "palabras: $(wc -l < /tmp/wl)"
+          echo "=== rutas directas 5000"
+          for p in console .env .git/config api static/ admin debug robots.txt; do
+            echo -n "/$p -> "; curl -s -m 6 -o /dev/null -w "%{http_code}\n" "http://129.10.0.51:5000/$p"
+          done
+          echo "=== ffuf 5000"
+          ffuf -w /tmp/wl -u "http://129.10.0.51:5000/FUZZ" -mc 200,301,302,401,403,500 -t 20 -s 2>/dev/null | head -40
+          echo "=== ffuf 8080"
+          ffuf -w /tmp/wl -u "http://146.5.21.123:8080/FUZZ" -mc 200,301,302,401,403,500 -t 20 -s 2>/dev/null | head -40
+          exit 0
