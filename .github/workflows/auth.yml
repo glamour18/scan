@@ -1,0 +1,16 @@
+name: auth
+on: workflow_dispatch
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y nmap
+      - run: |
+          while read ip; do
+            [ -z "$ip" ] && continue
+            n=$(nmap -sV -Pn -n -p22 --script ssh-auth-methods "$ip" 2>/dev/null | grep -c 'password')
+            [ "$n" -gt 0 ] && echo "PASS $ip"
+          done < ssh.txt
+          exit 0
