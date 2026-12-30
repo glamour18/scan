@@ -1,0 +1,20 @@
+name: probe2
+on: workflow_dispatch
+jobs:
+  probe2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          while read ip port kind; do
+            [ -z "$ip" ] && continue
+            echo "=== $ip:$port"
+            case "$kind" in
+              http) curl -s -m 8 -D /tmp/h -o /tmp/b "http://$ip:$port/"; head -1 /tmp/h; grep -i '^server:' /tmp/h; grep -o '<title>[^<]*' /tmp/b | head -1; head -c 120 /tmp/b ;;
+              raw) timeout 8 bash -c "exec 3<>/dev/tcp/$ip/$port; head -c 120 <&3" ;;
+            esac
+            echo
+          done < probe2.txt
+          exit 0
